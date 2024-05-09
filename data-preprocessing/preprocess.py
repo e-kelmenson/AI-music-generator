@@ -1,17 +1,19 @@
 import os
 import json
 import music21 as m21
+import keras
+import numpy as np
 
 # env = m21.environment.Environment()
 # env['musescoreDirectPNGPath'] = r'/home/esk99/.local/lib/python3.10/site-packages/music21'
 # env['musicxmlPath'] = r'/home/esk99/.local/lib/python3.10/site-packages/music21j'
 
 # Update KERN_DATASET_PATH as needed with the relative path of the desired dataset
-KERN_DATASET_PATH = os.path.abspath('data-preprocessing/datasets/germany/test')
+KERN_DATASET_PATH = os.path.abspath('data-preprocessing/datasets/germany/allerkbd')
 
 SAVE_DIRECTORY = os.path.abspath('data-preprocessing/processed-datasets')
 
-SINGLE_FILE_SAVE_DIR = os.path.abspath('data-preprocessing/processed-final/file_dataset')
+SINGLE_FILE_SAVE_DIR = os.path.abspath('data-preprocessing/processed-final/file-dataset')
 
 MAP_PATH = os.path.abspath('data-preprocessing/processed-final/map.json')
 
@@ -79,7 +81,7 @@ def transpose(song):
   if not isinstance(key, m21.key.Key):
     key = song.analyze("key")
 
-  print(key)
+  # print(key)
   
   # get the interval for transposition
   if key.mode == "major":
@@ -188,6 +190,7 @@ def generate_single_file_dataset(dataset_path, file_dataset_path, seq_len):
 
   return songs
 
+
 """
 Returns a mapping of symbols to integers, so that we can input the dataset
 into our model.
@@ -209,10 +212,69 @@ def create_mapping(songs, map_path):
     json.dump(mappings, fp, indent=4)
 
 
+"""
+Returns all of the songs in our dataset converted to int, so that they can be
+fed as input to our model.
+Input: [songs] is a string that contains all of the songs in our dataset.
+"""
+def convert_to_int(songs):
+
+  int_songs = []
+
+  # load mappings from json
+  with open(MAP_PATH, "r") as fp:
+    mappings = json.load(fp)
+
+  # convert songs string to list
+  songs = songs.split()
+
+  # map songs to integers
+  for symbol in songs:
+    int_songs.append(mappings[symbol])
+  
+  return int_songs
+
+
+"""
+Generates training sequences from the songs in our dataset.
+Each piece of training data will be a subsequence in the song along with 
+the following element in the sequence. This will be used to train our model
+to predict the next note given a sequence of music.
+Example: If our sequence is [9, 3, 23, 4], and [seq_len] is 3,
+         input = [9, 3, 23]
+         next = [4].
+"""
+def generate_training_seq(seq_len):
+
+  inputs = []
+  targets = []
+
+  # load songs
+  songs = load(SINGLE_FILE_SAVE_DIR) # might switch this out depending on how many datasets we use
+  int_songs = convert_to_int(songs)
+
+  # generate training seqs
+  num_seqs = len(int_songs) - seq_len
+  for i in range(num_seqs):
+    inputs.append(int_songs[i:i+seq_len])
+    targets.append(int_songs[i+seq_len])
+
+  # one-hot encoding
+  vocab_size = len(set(int_songs))
+  inputs = keras.utils.to_categorical(inputs, num_classes=vocab_size)
+
+  targets = np.array(targets)
+
+  return inputs, targets
+
+
+
 def main():
   preprocess(KERN_DATASET_PATH)
   songs = generate_single_file_dataset(SAVE_DIRECTORY, SINGLE_FILE_SAVE_DIR, SEQ_LEN)
   create_mapping(songs, MAP_PATH)
+  inputs, targets = generate_training_seq(SEQ_LEN)
+
 
 
 if __name__ == "__main__":

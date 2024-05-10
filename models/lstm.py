@@ -30,3 +30,76 @@ class LSTM(nn.Module):
 
         x = self.dense_layer(hn)
         return x
+num_layers = 20
+input_size = 64
+hidden_size = 64
+seq_length = 40
+batch_size = 8
+NUM_EPOCHS = 10
+criterion = nn.CrossEntropyLoss()
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+tokenizer = BertTokenizerFast.from_pretrained('bert-base-uncased')
+model = LSTM(num_layers, input_size, hidden_size, seq_length, num_classes)
+model.to(device)
+
+# model.to(device)
+train_dataset = TextDataset(train_data, tokenizer)
+val_dataset = TextDataset(val_data, tokenizer)
+train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+val_loader = DataLoader(val_dataset, batch_size=batch_size)
+optimizer = optim.AdamW(model.parameters(), lr=5e-5)
+import torch
+
+def train(model, train_loader, val_loader, criterion, epochs, optimizer, num_classes, device):
+    print("Training starts...")
+
+    for epoch in range(epochs):
+        print(f"Epoch {epoch+1} starts...")
+
+        model.train()
+        total_train_loss = 0
+        total_val_loss = 0
+        total_correct = 0
+        total_samples = 0
+
+        for batch_idx, data in enumerate(train_loader):
+            ids = data['input_ids'].to(device, dtype=torch.long)
+            labels = data['labels'].to(device, dtype=torch.long)
+
+            assert labels.max() < num_classes, f"Label {labels.max()} out of bounds"
+            assert labels.min() >= 0, f"Label {labels.min()} below 0"
+
+            ids = ids.float()
+            optimizer.zero_grad()
+            outputs = model(ids)
+
+            loss = criterion(outputs, labels)
+            loss.backward()
+            optimizer.step()
+
+            total_train_loss += loss.item()
+
+        model.eval()
+        with torch.no_grad():
+            for batch_idx, data in enumerate(val_loader):
+                ids = data['input_ids'].to(device, dtype=torch.long)
+                labels = data['labels'].to(device, dtype=torch.long)
+                ids = ids.float()
+
+                outputs = model(ids)
+                loss = criterion(outputs, labels)
+                total_val_loss += loss.item()
+
+                preds = torch.argmax(outputs, dim=1)
+                total_correct += (preds == labels).sum().item()
+                total_samples += labels.size(0)
+
+        train_loss = total_train_loss / len(train_loader)
+        val_loss = total_val_loss / len(val_loader)
+        val_accuracy = total_correct / total_samples
+
+        print(f"Epoch {epoch+1}, Train Loss: {train_loss:.4f}, Validation Loss: {val_loss:.4f}, Validation Accuracy: {val_accuracy:.2f}")
+
+    return total_train_loss, total_val_loss, val_accuracy
+
+

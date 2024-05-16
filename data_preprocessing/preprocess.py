@@ -9,13 +9,13 @@ import numpy as np
 # env['musicxmlPath'] = r'/home/esk99/.local/lib/python3.10/site-packages/music21j'
 
 # Update KERN_DATASET_PATH as needed with the relative path of the desired dataset
-KERN_DATASET_PATH = os.path.abspath('data-preprocessing/datasets/germany/allerkbd')
+KERN_DATASET_PATH = os.path.abspath('data_preprocessing/datasets/germany/allerkbd')
 
-SAVE_DIRECTORY = os.path.abspath('data-preprocessing/processed-datasets')
+SAVE_DIRECTORY = os.path.abspath('data_preprocessing/processed-datasets')
 
-SINGLE_FILE_SAVE_DIR = os.path.abspath('data-preprocessing/processed-final/file-dataset')
+SINGLE_FILE_SAVE_DIR = os.path.abspath('data_preprocessing/processed-final/file-dataset')
 
-MAP_PATH = os.path.abspath('data-preprocessing/processed-final/map.json')
+MAP_PATH = os.path.abspath('data_preprocessing/processed-final/map.json')
 
 SEQ_LEN = 64
 

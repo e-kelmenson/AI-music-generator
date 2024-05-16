@@ -1,5 +1,20 @@
+import torch
+from torch import *
+from torch import nn as nn
+from transformers import BertTokenizerFast, TextDataset
+from torch.utils.data import DataLoader, TensorDataset
+from data_preprocessing.preprocess import generate_training_seq
+
+
+NUM_CLASSES = 31
+TRAIN_DATA = []
+VAL_DATA = []
+
+train_data = TRAIN_DATA
+val_data = VAL_DATA
+
 class LSTM(nn.Module):
-    def __init__(self, num_layers, input_size, hidden_size, seq_length, num_classes):
+    def __init__(self, num_layers, input_size, hidden_size, seq_length, num_classes=NUM_CLASSES):
         super(LSTM, self).__init__()
         self.num_classes = num_classes
         self.num_layers = num_layers
@@ -30,76 +45,84 @@ class LSTM(nn.Module):
 
         x = self.dense_layer(hn)
         return x
-num_layers = 20
-input_size = 64
-hidden_size = 64
-seq_length = 40
-batch_size = 8
-NUM_EPOCHS = 10
-criterion = nn.CrossEntropyLoss()
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-tokenizer = BertTokenizerFast.from_pretrained('bert-base-uncased')
-model = LSTM(num_layers, input_size, hidden_size, seq_length, num_classes)
-model.to(device)
-
+    
+# num_layers = 20
+# input_size = 64
+# hidden_size = 64
+# seq_length = 40
+# batch_size = 8
+# NUM_EPOCHS = 10
+# criterion = nn.CrossEntropyLoss()
+# device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+# tokenizer = BertTokenizerFast.from_pretrained('bert-base-uncased')
+# model = LSTM(num_layers, input_size, hidden_size, seq_length, NUM_CLASSES)
 # model.to(device)
-train_dataset = TextDataset(train_data, tokenizer)
-val_dataset = TextDataset(val_data, tokenizer)
-train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
-val_loader = DataLoader(val_dataset, batch_size=batch_size)
-optimizer = optim.AdamW(model.parameters(), lr=5e-5)
-import torch
 
-def train(model, train_loader, val_loader, criterion, epochs, optimizer, num_classes, device):
-    print("Training starts...")
+# # model.to(device)
+# train_dataset = TextDataset(train_data, tokenizer, 64)
+# val_dataset = TextDataset(val_data, tokenizer, 64)
+# train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+# val_loader = DataLoader(val_dataset, batch_size=batch_size)
+# optimizer = optim.AdamW(model.parameters(), lr=5e-5)
+# import torch
 
-    for epoch in range(epochs):
-        print(f"Epoch {epoch+1} starts...")
+# def train(model, train_loader, val_loader, criterion, epochs, optimizer, num_classes, device):
+#     print("Training starts...")
 
-        model.train()
-        total_train_loss = 0
-        total_val_loss = 0
-        total_correct = 0
-        total_samples = 0
+#     for epoch in range(epochs):
+#         print(f"Epoch {epoch+1} starts...")
 
-        for batch_idx, data in enumerate(train_loader):
-            ids = data['input_ids'].to(device, dtype=torch.long)
-            labels = data['labels'].to(device, dtype=torch.long)
+#         model.train()
+#         total_train_loss = 0
+#         total_val_loss = 0
+#         total_correct = 0
+#         total_samples = 0
 
-            assert labels.max() < num_classes, f"Label {labels.max()} out of bounds"
-            assert labels.min() >= 0, f"Label {labels.min()} below 0"
+#         for batch_idx, data in enumerate(train_loader):
+#             ids = data['input_ids'].to(device, dtype=torch.long)
+#             labels = data['labels'].to(device, dtype=torch.long)
 
-            ids = ids.float()
-            optimizer.zero_grad()
-            outputs = model(ids)
+#             assert labels.max() < num_classes, f"Label {labels.max()} out of bounds"
+#             assert labels.min() >= 0, f"Label {labels.min()} below 0"
 
-            loss = criterion(outputs, labels)
-            loss.backward()
-            optimizer.step()
+#             ids = ids.float()
+#             optimizer.zero_grad()
+#             outputs = model(ids)
 
-            total_train_loss += loss.item()
+#             loss = criterion(outputs, labels)
+#             loss.backward()
+#             optimizer.step()
 
-        model.eval()
-        with torch.no_grad():
-            for batch_idx, data in enumerate(val_loader):
-                ids = data['input_ids'].to(device, dtype=torch.long)
-                labels = data['labels'].to(device, dtype=torch.long)
-                ids = ids.float()
+#             total_train_loss += loss.item()
 
-                outputs = model(ids)
-                loss = criterion(outputs, labels)
-                total_val_loss += loss.item()
+#         model.eval()
+#         with torch.no_grad():
+#             for batch_idx, data in enumerate(val_loader):
+#                 ids = data['input_ids'].to(device, dtype=torch.long)
+#                 labels = data['labels'].to(device, dtype=torch.long)
+#                 ids = ids.float()
 
-                preds = torch.argmax(outputs, dim=1)
-                total_correct += (preds == labels).sum().item()
-                total_samples += labels.size(0)
+#                 outputs = model(ids)
+#                 loss = criterion(outputs, labels)
+#                 total_val_loss += loss.item()
 
-        train_loss = total_train_loss / len(train_loader)
-        val_loss = total_val_loss / len(val_loader)
-        val_accuracy = total_correct / total_samples
+#                 preds = torch.argmax(outputs, dim=1)
+#                 total_correct += (preds == labels).sum().item()
+#                 total_samples += labels.size(0)
 
-        print(f"Epoch {epoch+1}, Train Loss: {train_loss:.4f}, Validation Loss: {val_loss:.4f}, Validation Accuracy: {val_accuracy:.2f}")
+#         train_loss = total_train_loss / len(train_loader)
+#         val_loss = total_val_loss / len(val_loader)
+#         val_accuracy = total_correct / total_samples
 
-    return total_train_loss, total_val_loss, val_accuracy
+#         print(f"Epoch {epoch+1}, Train Loss: {train_loss:.4f}, Validation Loss: {val_loss:.4f}, Validation Accuracy: {val_accuracy:.2f}")
+
+#     return total_train_loss, total_val_loss, val_accuracy
+
+# def main():
+#   train(model, train_loader, val_loader, criterion, 10, optimizer, 31, device)
 
 
+
+# if __name__ == "__main__":
+#   main()
+  

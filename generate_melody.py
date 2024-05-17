@@ -4,6 +4,7 @@ import numpy as np
 import json
 from data_preprocessing.preprocess import SEQ_LEN, MAP_PATH
 from models.lstm import LSTM
+import music21 as m21
 
 MODEL_PATH = os.path.abspath('lstm_model.pth')  # Path where you save the PyTorch model after training
 
@@ -64,35 +65,33 @@ class MelodyGenerator:
     """
     Converts a melody into a MIDI file
     """
-    def save_melody(self, melody, step_duration=0.25, format="midi", file_name="mel.mid"):
-
-        # create a music21 stream
+    def save_melody(self, melody, step_duration=0.25, format="midi", file_name="melody.mid"):
         stream = m21.stream.Stream()
         start_symbol = None
         step_counter = 1
 
-        # parse all the symbols in the melody and create note/rest objects
         for i, symbol in enumerate(melody):
-            # handle note/rest
-            if symbol != "_" or i + 1 == len(melody):
-                # ensure we're dealing with note/rest beyond the first one
+            if symbol.isdigit() or symbol == "r":
                 if start_symbol is not None:
-                    quarter_length_duration = step_duration * step_counter  # 0.25 * 4 = 1
-                    # handle rest
+                    quarter_length_duration = step_duration * step_counter
                     if start_symbol == "r":
                         m21_event = m21.note.Rest(quarterLength=quarter_length_duration)
-                    # handle note
                     else:
                         m21_event = m21.note.Note(int(start_symbol), quarterLength=quarter_length_duration)
                     stream.append(m21_event)
-                    # reset the step counter
                     step_counter = 1
                 start_symbol = symbol
-            # handle prolongation sign "_"
-            else:
+            elif symbol == "_":
                 step_counter += 1
 
-        # write the m21 stream to a midi file
+        if start_symbol is not None:
+            quarter_length_duration = step_duration * step_counter
+            if start_symbol == "r":
+                m21_event = m21.note.Rest(quarterLength=quarter_length_duration)
+            else:
+                m21_event = m21.note.Note(int(start_symbol), quarterLength=quarter_length_duration)
+            stream.append(m21_event)
+
         stream.write(format, file_name)
     
 

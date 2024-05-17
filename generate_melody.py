@@ -97,10 +97,10 @@ class MelodyGenerator:
     
 
 if __name__ == "__main__":
-    SEQUENCE_LENGTH = 64  # Set the appropriate sequence length value
+    #SEQUENCE_LENGTH = 64  # Set the appropriate sequence length value
     melody_generator = MelodyGenerator(MODEL_PATH)
     seed = "67 _ 67 _ 67 _ _ 65 64 _ 64 _ 64 _ _"
     seed2 = "67 _ _ _ _ _ 65 _ 64 _ 62 _ 60 _ _ _"
-    melody = melody_generator.generate_melody(seed, 500, SEQUENCE_LENGTH, 0.3)
+    melody = melody_generator.generate_melody(seed, 500, SEQ_LEN, 0.3)
     print(melody)
     melody_generator.save_melody(melody)

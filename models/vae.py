@@ -2,7 +2,6 @@ class VAE(nn.Module):
     def __init__(self, x_dim, h_dim1, h_dim2, z_dim):
         super(VAE, self).__init__()
 
-        ## TODO: Implement __init__
         self.en_lay=nn.Linear(x_dim,h_dim1)
         self.en_lay2=nn.Linear(h_dim1,h_dim2)
         self.fc1=nn.Linear(h_dim2, z_dim)
@@ -17,7 +16,6 @@ class VAE(nn.Module):
         '''
         Maps the inppur to mean and variance.
         '''
-        ## TODO: Implement encoder
         # Both outputs should be of shape batch_size x z_dim
         mean=F.relu(self.en_lay(x))
         var=F.relu(self.en_lay2(mean))
@@ -30,7 +28,6 @@ class VAE(nn.Module):
         '''
         Maps the latent code to the reconstructed output.
         '''
-        ## TODO: Implement decoder
         # Output should be of shape batch_size x 784
         decode=F.relu(self.d_layer(z))
         decode=F.relu(self.d_layer2(decode))
@@ -46,14 +43,12 @@ class VAE(nn.Module):
           Sample noise form a standard gaussian and then compute the latent
           vector by adding the mean and multiplying by the standard deviation
         '''
-        ## TODO: Implement sample
         std = torch.exp(0.5*log_var)
         eps = torch.randn_like(std)
         return mu + eps * std
         #################
 
     def forward(self, x):
-        ## TODO: Implement forward
         mu, log_var = self.encoder(x.view(-1,784))
         z=self.sample(mu,log_var)
         output=self.decoder(z)
@@ -71,7 +66,6 @@ if torch.cuda.is_available():
 optimizer = optim.Adam(vae.parameters())
 # return reconstruction error + KL divergence losses
 def loss_function(recon_x, x, mu, log_var):
-    ## TODO: Implement the loss function
     BCE = nn.functional.binary_cross_entropy(recon_x, x.view(-1, 784), reduction='sum')
     KLD = -0.5 * torch.sum(1 + log_var - mu.pow(2) - log_var.exp())
     return BCE + KLD
